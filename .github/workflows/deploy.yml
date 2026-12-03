@@ -24,14 +24,17 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Descargar motor BusyTeX (TeX Live 2026 WASM)
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Descargar motor BusyTeX (instalador oficial)
         run: |
-          mkdir -p site/core/busytex
+          mkdir -p site/core
           cp index.html site/index.html
-          BASE="https://github.com/TeXlyre/texlyre-busytex-build/releases/latest/download"
-          for f in busytex_pipeline.js busytex_worker.js busytex.wasm busytex.js texlive-basic.js texlive-basic.data texlive-recommended.js texlive-recommended.data texlive-extra.js texlive-extra.data; do
-            curl -fL "$BASE/$f" -o "site/core/busytex/$f"
-          done
+          npx --yes texlyre-busytex download-assets ./site/core
+          ls -lh site/core/busytex
 
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
