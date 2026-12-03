@@ -2169,6 +2169,107 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
       return issues;
     }
 
+    // =========================================================================
+    // 5B. BUSYTEX WASM ENGINE (TeX Live 2026 IN-BROWSER, UNLIMITED ON GITHUB PAGES)
+    // =========================================================================
+    let busyTexRunner = null;
+    let busyTexPdfLatex = null;
+    let busyTexAvailable = null; // null = unchecked, true/false after HEAD check
+
+    async function checkBusyTexHostedAssets() {
+      if (busyTexAvailable !== null) return busyTexAvailable;
+      if (!/^https?:/i.test(window.location.protocol)) { busyTexAvailable = false; return false; }
+      try {
+        const res = await fetch('./core/busytex/busytex.wasm', { method: 'HEAD' });
+        busyTexAvailable = res.ok;
+      } catch (_e) {
+        busyTexAvailable = false;
+      }
+      return busyTexAvailable;
+    }
+
+    function dataUrlToUint8Array(dataUrl) {
+      const idx = (dataUrl || '').indexOf(',');
+      if (idx === -1) return null;
+      const bin = atob(dataUrl.slice(idx + 1));
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    async function ensureBusyTexReady() {
+      if (busyTexPdfLatex) return busyTexPdfLatex;
+      const lbl = document.getElementById('compileBtnLabel');
+      if (lbl) lbl.textContent = 'Cargando TeX 2026...';
+      showToast('Descargando motor TeX Live 2026 en tu navegador (solo la 1ª vez)...');
+      const mod = await import('https://esm.sh/texlyre-busytex');
+      const basePath = new URL('./core/busytex', window.location.href).pathname.replace(/\/$/, '');
+      const preload = [`${basePath}/texlive-basic.js`];
+      // Check optional recommended & extra packages deployed by GitHub Actions
+      for (const pkg of ['texlive-recommended.js', 'texlive-extra.js']) {
+        try {
+          const r = await fetch(`./core/busytex/${pkg}`, { method: 'HEAD' });
+          if (r.ok) preload.push(`${basePath}/${pkg}`);
+        } catch (_e) {}
+      }
+      busyTexRunner = new mod.BusyTexRunner({
+        busytexBasePath: basePath,
+        preloadDataPackages: preload,
+        verbose: false
+      });
+      await busyTexRunner.initialize(true);
+      busyTexPdfLatex = new mod.PdfLatex(busyTexRunner);
+      return busyTexPdfLatex;
+    }
+
+    async function compileWithBusyTexWasm(fullSource) {
+      const dlLink = document.getElementById('btnDownloadRealPdf');
+      const engine = await ensureBusyTexReady();
+      const lbl = document.getElementById('compileBtnLabel');
+      if (lbl) lbl.textContent = 'Compilando (WASM)...';
+
+      const additionalFiles = [];
+      Object.keys(imageAssets).forEach(fname => {
+        const dataUrl = imageAssets[fname];
+        if (!dataUrl || fname.toLowerCase().endsWith('.svg')) return;
+        const base = fname.replace(/\.[^.]+$/, '');
+        if (!fullSource.includes(fname) && !fullSource.includes(base)) return;
+        const bytes = dataUrlToUint8Array(dataUrl);
+        if (bytes) additionalFiles.push({ path: fname, content: bytes });
+      });
+
+      const result = await engine.compile({
+        input: fullSource,
+        rerun: true,
+        additionalFiles
+      });
+
+      if (!result || !result.success || !result.pdf) {
+        const errLogs = (result && (result.log || result.error || result.stderr)) || 'Error al compilar con BusyTeX WASM.';
+        const texIssues = parsePdflatexLogsToIssues(String(errLogs));
+        renderDiagnosticsPanels(texIssues);
+        setRightTab('logs');
+        saveStatusEl.textContent = 'Error en TeX Live (WASM)';
+        showToast(`${texIssues.length} error(es) · Revisa Registros`);
+        return true;
+      }
+
+      currentRealPdfBytes = result.pdf instanceof Uint8Array ? result.pdf : new Uint8Array(result.pdf);
+      const blob = new Blob([currentRealPdfBytes], { type: 'application/pdf' });
+      if (currentRealPdfUrl) URL.revokeObjectURL(currentRealPdfUrl);
+      currentRealPdfUrl = URL.createObjectURL(blob);
+      dlLink.href = currentRealPdfUrl;
+      dlLink.download = activeFile.replace(/\.tex$/i, '') + '.pdf';
+      renderDiagnosticsPanels([]);
+      document.getElementById('texliveFallbackFrame').classList.add('hidden');
+      document.getElementById('texliveFallbackBanner').classList.add('hidden');
+      document.getElementById('realPdfScroll').classList.remove('hidden');
+      setRightTab('realpdf');
+      await renderRealPdfBytesWithPdfJs(currentRealPdfBytes);
+      saveStatusEl.textContent = 'Compilado (BusyTeX sin límites)';
+      return true;
+    }
+
     async function compileRealTeXLivePdf() {
       const btn = document.getElementById('btnCompile');
       const lbl = document.getElementById('compileBtnLabel');
@@ -2179,6 +2280,19 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
       renderOutline(fullSource);
 
       btn.disabled = true; lbl.textContent = 'Compilando...';
+
+      // Prefer unlimited in-browser BusyTeX WASM when deployed on GitHub Pages (/core/busytex/)
+      if (await checkBusyTexHostedAssets()) {
+        try {
+          await compileWithBusyTexWasm(fullSource);
+          btn.disabled = false;
+          lbl.textContent = currentRealPdfBytes ? 'Compilado' : 'Compilar';
+          return;
+        } catch (wasmErr) {
+          console.warn('BusyTeX WASM fallback to cloud:', wasmErr);
+          showToast('BusyTeX no disponible, usando servidor online...');
+        }
+      }
       const resources = [{ main: true, content: fullSource }];
       // Send only images referenced in the .tex file to keep payload fast and small on large guides
       Object.keys(imageAssets).forEach(fname => {
@@ -2291,7 +2405,7 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
                 : 'No se pudo conectar con el compilador TeX Live'),
           detail: isTimeout
             ? 'La compilación superó los 90 segundos en el servidor gratuito. Si tu guía tiene muchas páginas o gráficos TikZ, prueba dividirla o compilar sin el solucionario temporalmente.'
-            : `Motivo técnico: ${err && err.message ? err.message : 'error de red o límite de tamaño del servidor'}. Haz clic arriba en '⚡ Compilar en TeXLive.net' para compilar guías largas (+2.000 líneas) sin este límite.`
+            : `Motivo técnico: ${err && err.message ? err.message : 'error de red o límite de tamaño del servidor'}. El servidor gratuito YtoTech no respondió en este momento. Haz clic arriba en '⚡ Compilar en TeXLive.net' o activa BusyTeX en GitHub Pages.`
         };
         renderDiagnosticsPanels([netIssue, ...localIssues]);
         setRightTab('logs');
