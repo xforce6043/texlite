@@ -1,0 +1,2 @@
+# texlite
+personal tex editor
