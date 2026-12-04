@@ -18,6 +18,8 @@
       --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
       --font-latex: 'STIX Two Text', 'Latin Modern Roman', 'Computer Modern', Georgia, serif;
+      --code-font-size: 11.5px;
+      --code-line-height: 17px;
     }
 
     * { box-sizing: border-box; }
@@ -43,8 +45,8 @@
 
     .editor-textarea {
       font-family: var(--font-mono);
-      font-size: 13.5px;
-      line-height: 22px;
+      font-size: var(--code-font-size);
+      line-height: var(--code-line-height);
       tab-size: 2;
       resize: none;
       outline: none;
@@ -66,8 +68,8 @@
     .col-resizer:hover, .col-resizer.dragging { background: rgba(255,255,255,0.22); }
     body.is-resizing { cursor: col-resize !important; user-select: none !important; }
 
-    .line-numbers { font-family: var(--font-mono); font-size: 12px; line-height: 22px; user-select: none; }
-    .gutter-row { height: 22px; display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding-right: 4px; }
+    .line-numbers { font-family: var(--font-mono); font-size: calc(var(--code-font-size) - 1px); line-height: var(--code-line-height); user-select: none; }
+    .gutter-row { height: var(--code-line-height); display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding-right: 4px; }
     .fold-btn {
       width: 15px; height: 16px; display: inline-flex; align-items: center; justify-content: center;
       border-radius: 3px; font-size: 10px; color: #94a3b8; cursor: pointer; border: none; background: transparent; padding: 0;
@@ -309,9 +311,20 @@
       <button id="btnMenuDrive" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-zinc-800 transition cursor-pointer">
         <i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400"></i> Google Drive (Apps Script)
       </button>
+      <button id="btnMenuCompilerServer" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-zinc-800 transition cursor-pointer">
+        <i data-lucide="server" class="w-3.5 h-3.5 text-emerald-400"></i> Servidor compilador (HF)
+      </button>
       <button id="btnTheme" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-zinc-800 transition cursor-pointer">
         <i data-lucide="sun" class="w-3.5 h-3.5 text-zinc-400"></i> Cambiar tema del editor
       </button>
+      <div class="flex items-center justify-between px-3 py-1.5 rounded-xl text-zinc-300">
+        <span class="inline-flex items-center gap-2"><i data-lucide="type" class="w-3.5 h-3.5 text-zinc-400"></i> Tamaño código</span>
+        <div class="inline-flex items-center gap-1 bg-zinc-900 border border-zinc-700/80 rounded-lg px-1 py-0.5">
+          <button id="btnFontDec" type="button" class="px-1.5 text-zinc-300 hover:text-white font-bold cursor-pointer" title="Reducir tamaño">−</button>
+          <span id="codeFontSizeLabel" class="text-[11px] font-mono text-zinc-100 w-9 text-center">11.5px</span>
+          <button id="btnFontInc" type="button" class="px-1.5 text-zinc-300 hover:text-white font-bold cursor-pointer" title="Aumentar tamaño">+</button>
+        </div>
+      </div>
       <button id="btnSitesHelp" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-zinc-800 transition cursor-pointer">
         <i data-lucide="globe" class="w-3.5 h-3.5 text-zinc-400"></i> Publicar en Google Sites
       </button>
@@ -560,6 +573,11 @@
         </div>
       </div>
 
+      <!-- Ultra-clean 2.5px Compilation Progress Bar -->
+      <div id="compileProgressWrap" class="no-print hidden h-[2.5px] w-full bg-zinc-200 overflow-hidden shrink-0">
+        <div id="compileProgressBar" class="h-full bg-emerald-500 transition-all duration-300 ease-out" style="width: 0%;"></div>
+      </div>
+
       <!-- PDF Overflow Menu (exact Prism white popover: Pantalla completa / Abrir en nueva ventana / Registros) -->
       <div id="pdfMorePopover" class="no-print hidden absolute top-12 right-3 z-40 w-56 rounded-2xl bg-white border border-zinc-200 shadow-2xl p-1.5 text-xs text-zinc-800">
         <button id="btnPdfFullscreen" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-zinc-100 transition cursor-pointer">
@@ -705,6 +723,43 @@
         <div class="flex gap-2">
           <button id="btnCancelAiModal" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs cursor-pointer">Cancelar</button>
           <button id="btnSaveApiKey" type="button" class="px-4 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold cursor-pointer">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Custom Compiler Server (Hugging Face Spaces / Local Docker) -->
+  <div id="compilerServerModal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+    <div class="bg-[#18181b] border border-zinc-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl text-zinc-200 select-text">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+          <i data-lucide="server" class="w-4 h-4 text-emerald-400"></i>
+          Servidor compilador propio (Hugging Face gratis)
+        </h2>
+        <button id="btnCloseCompilerModal" type="button" class="p-1 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-xs leading-relaxed text-zinc-300">
+        <p>Conecta tu propio Space gratuito de <a href="https://huggingface.co/new-space" target="_blank" rel="noopener" class="text-emerald-300 underline">Hugging Face Spaces (Docker)</a> para compilar guías largas con todos tus logos en <strong>2–4 segundos</strong> sin descargar 490 MB al navegador.</p>
+        <div>
+          <label for="customCompilerUrlInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">URL de tu Space (ej. https://tu-usuario-texlite-pdf.hf.space)</label>
+          <input id="customCompilerUrlInput" type="url" placeholder="https://tu-usuario-texlite-pdf.hf.space" class="w-full bg-zinc-950 text-zinc-100 rounded-xl px-3 py-2 border border-zinc-700 focus:outline-none focus:border-emerald-500 font-mono text-xs">
+          <p class="text-[10px] text-zinc-500 mt-1">Si lo dejas vacío, TeXLite usa el servidor automático por defecto.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1.5 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-emerald-300">Dockerfile para pegar en Hugging Face:</span>
+            <button id="btnCopyHfDockerfile" type="button" class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[10px] cursor-pointer">Copiar Dockerfile</button>
+          </div>
+          <pre class="text-[10.5px] font-mono text-zinc-300 overflow-x-auto leading-relaxed">FROM ghcr.io/ytotech/latex-on-http:latest
+ENV PORT=7860
+EXPOSE 7860</pre>
+        </div>
+      </div>
+      <div class="mt-4 flex items-center justify-between">
+        <button id="btnClearCompilerUrl" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-rose-300 text-xs cursor-pointer">Usar predeterminado</button>
+        <div class="flex gap-2">
+          <button id="btnCancelCompilerModal" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs cursor-pointer">Cancelar</button>
+          <button id="btnSaveCompilerUrl" type="button" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">Guardar</button>
         </div>
       </div>
     </div>
@@ -1649,7 +1704,7 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
         editorEl.focus();
         editorEl.selectionStart = selStart;
         editorEl.selectionEnd = Math.min(src.length, Math.max(selStart + 1, selEnd));
-        editorEl.scrollTop = Math.max(0, (lineNum - 1) * 22 - editorEl.clientHeight / 3);
+        editorEl.scrollTop = Math.max(0, (lineNum - 1) * getEditorLineHeight() - editorEl.clientHeight / 3);
         lineNumEl.scrollTop = editorEl.scrollTop;
         const colInLine = selStart - (src.lastIndexOf('\n', Math.max(0, selStart - 1)) + 1);
         const targetX = colInLine * 8.1;
@@ -1813,7 +1868,7 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
       editorEl.selectionStart = selStart;
       editorEl.selectionEnd = selEnd;
 
-      const lineH = 22;
+      const lineH = getEditorLineHeight();
       const targetScrollTop = Math.max(0, (lineNum - 1) * lineH - editorEl.clientHeight / 3);
       editorEl.scrollTop = targetScrollTop;
       lineNumEl.scrollTop = editorEl.scrollTop;
@@ -2172,9 +2227,77 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
     // =========================================================================
     // 5B. BUSYTEX WASM ENGINE (TeX Live 2026 IN-BROWSER, UNLIMITED ON GITHUB PAGES)
     // =========================================================================
+    const CUSTOM_COMPILER_URL_KEY = 'texlite_custom_compiler_url_v1';
     let busyTexRunner = null;
     let busyTexPdfLatex = null;
+    let busyTexInitPromise = null;
     let busyTexAvailable = null; // null = unchecked, true/false after HEAD check
+
+    function getCustomCompilerEndpoint() {
+      try {
+        const raw = (localStorage.getItem(CUSTOM_COMPILER_URL_KEY) || '').trim().replace(/\/+$/, '');
+        if (!raw) return '';
+        return raw.endsWith('/builds/sync') ? raw : `${raw}/builds/sync`;
+      } catch (_e) { return ''; }
+    }
+
+    const CODE_FONT_PX_KEY = 'texlite_code_font_px_v2';
+    let currentCodeFontPx = 11.5;
+
+    function getEditorLineHeight() {
+      return Math.max(14, Math.round(currentCodeFontPx * 1.52));
+    }
+    function applyCodeFontPx(px) {
+      currentCodeFontPx = Math.max(9, Math.min(18, Math.round((Number(px) || 11.5) * 2) / 2));
+      const lh = getEditorLineHeight();
+      document.documentElement.style.setProperty('--code-font-size', `${currentCodeFontPx}px`);
+      document.documentElement.style.setProperty('--code-line-height', `${lh}px`);
+      const lbl = document.getElementById('codeFontSizeLabel');
+      if (lbl) lbl.textContent = `${currentCodeFontPx}px`;
+      try { localStorage.setItem(CODE_FONT_PX_KEY, String(currentCodeFontPx)); } catch (_e) {}
+    }
+
+    // Clean percentage progress indicator during LaTeX compilation
+    let compileProgTimer = null;
+    let compileProgPct = 0;
+    let compileProgStage = 'Compilando';
+
+    function setCompileProgress(pct, stageText = null, autoCreepTo = null) {
+      if (compileProgTimer) { clearInterval(compileProgTimer); compileProgTimer = null; }
+      compileProgPct = Math.max(0, Math.min(100, Math.round(pct)));
+      if (stageText) compileProgStage = stageText;
+      const wrap = document.getElementById('compileProgressWrap');
+      const bar = document.getElementById('compileProgressBar');
+      const lbl = document.getElementById('compileBtnLabel');
+      if (wrap) wrap.classList.remove('hidden');
+      if (bar) {
+        bar.style.width = `${compileProgPct}%`;
+        bar.className = 'h-full bg-emerald-500 transition-all duration-300 ease-out';
+      }
+      if (lbl) lbl.textContent = `${compileProgStage} ${compileProgPct}%`;
+      if (autoCreepTo && autoCreepTo > compileProgPct) {
+        compileProgTimer = setInterval(() => {
+          if (compileProgPct >= autoCreepTo) { clearInterval(compileProgTimer); compileProgTimer = null; return; }
+          compileProgPct = Math.min(autoCreepTo, compileProgPct + (compileProgPct < 60 ? 3 : 1));
+          if (bar) bar.style.width = `${compileProgPct}%`;
+          if (lbl) lbl.textContent = `${compileProgStage} ${compileProgPct}%`;
+        }, 420);
+      }
+    }
+
+    function finishCompileProgress(ok) {
+      if (compileProgTimer) { clearInterval(compileProgTimer); compileProgTimer = null; }
+      const wrap = document.getElementById('compileProgressWrap');
+      const bar = document.getElementById('compileProgressBar');
+      if (bar) {
+        bar.style.width = '100%';
+        bar.className = `h-full ${ok ? 'bg-emerald-500' : 'bg-rose-500'} transition-all duration-300 ease-out`;
+      }
+      setTimeout(() => {
+        if (wrap) wrap.classList.add('hidden');
+        if (bar) bar.style.width = '0%';
+      }, 650);
+    }
 
     async function checkBusyTexHostedAssets() {
       if (busyTexAvailable !== null) return busyTexAvailable;
@@ -2199,34 +2322,42 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
 
     async function ensureBusyTexReady() {
       if (busyTexPdfLatex) return busyTexPdfLatex;
-      const lbl = document.getElementById('compileBtnLabel');
-      if (lbl) lbl.textContent = 'Cargando TeX 2026...';
-      showToast('Descargando motor TeX Live 2026 en tu navegador (solo la 1ª vez)...');
-      const mod = await import('https://esm.sh/texlyre-busytex');
-      const basePath = new URL('./core/busytex', window.location.href).pathname.replace(/\/$/, '');
-      const preload = [`${basePath}/texlive-basic.js`];
-      // Check optional recommended & extra packages deployed by GitHub Actions
-      for (const pkg of ['texlive-recommended.js', 'texlive-extra.js']) {
-        try {
-          const r = await fetch(`./core/busytex/${pkg}`, { method: 'HEAD' });
-          if (r.ok) preload.push(`${basePath}/${pkg}`);
-        } catch (_e) {}
+      if (busyTexInitPromise) {
+        setCompileProgress(40, 'Cargando TeX', 65);
+        return busyTexInitPromise;
       }
-      busyTexRunner = new mod.BusyTexRunner({
-        busytexBasePath: basePath,
-        preloadDataPackages: preload,
-        verbose: false
+      setCompileProgress(18, 'Cargando TeX', 58);
+      showToast('Cargando TeX Live 2026 en memoria (una sola vez en esta sesión)...');
+      busyTexInitPromise = (async () => {
+        const mod = await import('https://esm.sh/texlyre-busytex');
+        const basePath = new URL('./core/busytex', window.location.href).pathname.replace(/\/$/, '');
+        const preload = [`${basePath}/texlive-basic.js`];
+        for (const pkg of ['texlive-recommended.js', 'texlive-extra.js']) {
+          try {
+            const r = await fetch(`./core/busytex/${pkg}`, { method: 'HEAD' });
+            if (r.ok) preload.push(`${basePath}/${pkg}`);
+          } catch (_e) {}
+        }
+        busyTexRunner = new mod.BusyTexRunner({
+          busytexBasePath: basePath,
+          preloadDataPackages: preload,
+          verbose: false
+        });
+        await busyTexRunner.initialize(true);
+        busyTexPdfLatex = new mod.PdfLatex(busyTexRunner);
+        return busyTexPdfLatex;
+      })().catch(err => {
+        busyTexInitPromise = null;
+        throw err;
       });
-      await busyTexRunner.initialize(true);
-      busyTexPdfLatex = new mod.PdfLatex(busyTexRunner);
-      return busyTexPdfLatex;
+      return busyTexInitPromise;
     }
 
     async function compileWithBusyTexWasm(fullSource) {
       const dlLink = document.getElementById('btnDownloadRealPdf');
       const engine = await ensureBusyTexReady();
       const lbl = document.getElementById('compileBtnLabel');
-      if (lbl) lbl.textContent = 'Compilando (WASM)...';
+      setCompileProgress(62, 'Compilando', 88);
 
       const additionalFiles = [];
       Object.keys(imageAssets).forEach(fname => {
@@ -2249,6 +2380,7 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
         const texIssues = parsePdflatexLogsToIssues(String(errLogs));
         renderDiagnosticsPanels(texIssues);
         setRightTab('logs');
+        finishCompileProgress(false);
         saveStatusEl.textContent = 'Error en TeX Live (WASM)';
         showToast(`${texIssues.length} error(es) · Revisa Registros`);
         return true;
@@ -2264,8 +2396,10 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
       document.getElementById('texliveFallbackFrame').classList.add('hidden');
       document.getElementById('texliveFallbackBanner').classList.add('hidden');
       document.getElementById('realPdfScroll').classList.remove('hidden');
+      setCompileProgress(92, 'Mostrando PDF', 98);
       setRightTab('realpdf');
       await renderRealPdfBytesWithPdfJs(currentRealPdfBytes);
+      finishCompileProgress(true);
       saveStatusEl.textContent = 'Compilado (BusyTeX sin límites)';
       return true;
     }
@@ -2279,10 +2413,13 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
       try { localStorage.setItem(STORAGE_KEY, fullSource); } catch (_e) {}
       renderOutline(fullSource);
 
-      btn.disabled = true; lbl.textContent = 'Compilando...';
+      btn.disabled = true; setCompileProgress(12, 'Compilando', 82);
 
-      // Prefer unlimited in-browser BusyTeX WASM when deployed on GitHub Pages (/core/busytex/)
-      if (await checkBusyTexHostedAssets()) {
+      const customEndpoint = getCustomCompilerEndpoint();
+      const targetEndpoint = customEndpoint || 'https://latex.ytotech.com/builds/sync';
+
+      // Prefer unlimited in-browser BusyTeX WASM when deployed on GitHub Pages and no custom Hugging Face server is set
+      if (!customEndpoint && await checkBusyTexHostedAssets()) {
         try {
           await compileWithBusyTexWasm(fullSource);
           btn.disabled = false;
@@ -2312,7 +2449,7 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
           const ctrl = new AbortController();
           const timer = setTimeout(() => ctrl.abort(), 90000);
           try {
-            return await fetch('https://latex.ytotech.com/builds/sync', {
+            return await fetch(targetEndpoint, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ compiler: 'pdflatex', resources: resList }),
@@ -2371,6 +2508,7 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
           }
           renderDiagnosticsPanels(texIssues);
           setRightTab('logs');
+          finishCompileProgress(false);
           saveStatusEl.textContent = 'Error en TeX Live';
           showToast(`${texIssues.length} error(es) · Revisa Registros`);
           return;
@@ -2386,9 +2524,11 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
         document.getElementById('texliveFallbackFrame').classList.add('hidden');
         document.getElementById('texliveFallbackBanner').classList.add('hidden');
         document.getElementById('realPdfScroll').classList.remove('hidden');
+        setCompileProgress(90, 'Mostrando PDF', 98);
         setRightTab('realpdf');
         await renderRealPdfBytesWithPdfJs(currentRealPdfBytes);
-        saveStatusEl.textContent = retriedWithoutImages ? 'Compilado (sin logos por tamaño)' : 'Compilado (TeX Live)';
+        finishCompileProgress(true);
+        saveStatusEl.textContent = customEndpoint ? 'Compilado (Servidor propio)' : (retriedWithoutImages ? 'Compilado (sin logos por tamaño)' : 'Compilado (TeX Live)');
       } catch (err) {
         const localIssues = lintLatexSource(fullSource);
         const isTimeout = err && err.name === 'AbortError';
@@ -2409,6 +2549,7 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
         };
         renderDiagnosticsPanels([netIssue, ...localIssues]);
         setRightTab('logs');
+        finishCompileProgress(false);
         saveStatusEl.textContent = 'No compilado · Ver Registros';
         showToast('No se pudo compilar · Revisa Registros');
       } finally {
@@ -2854,7 +2995,7 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
       const lines = editorEl.value.split('\n'); let pos = 0;
       for (let i = 0; i < Math.min(lineNum - 1, lines.length); i++) pos += lines[i].length + 1;
       editorEl.focus(); editorEl.selectionStart = pos; editorEl.selectionEnd = pos + (lines[lineNum - 1] ? lines[lineNum - 1].length : 0);
-      editorEl.scrollTop = Math.max(0, (lineNum - 4) * 22); lineNumEl.scrollTop = editorEl.scrollTop;
+      editorEl.scrollTop = Math.max(0, (lineNum - 4) * getEditorLineHeight()); lineNumEl.scrollTop = editorEl.scrollTop;
     }
 
     function renderFilesList() {
@@ -3660,9 +3801,39 @@ function doPost(e) {
       });
     })();
 
+    // Custom Compiler Server Modal (Hugging Face Spaces / Local Docker)
+    const compilerServerModalEl = document.getElementById('compilerServerModal');
+    const customCompilerUrlInput = document.getElementById('customCompilerUrlInput');
+    document.getElementById('btnMenuCompilerServer').addEventListener('click', () => {
+      closeAllPopovers();
+      try { customCompilerUrlInput.value = localStorage.getItem(CUSTOM_COMPILER_URL_KEY) || ''; } catch (_e) { customCompilerUrlInput.value = ''; }
+      compilerServerModalEl.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseCompilerModal').addEventListener('click', () => compilerServerModalEl.classList.add('hidden'));
+    document.getElementById('btnCancelCompilerModal').addEventListener('click', () => compilerServerModalEl.classList.add('hidden'));
+    document.getElementById('btnSaveCompilerUrl').addEventListener('click', () => {
+      const u = customCompilerUrlInput.value.trim().replace(/\/+$/, '');
+      try { localStorage.setItem(CUSTOM_COMPILER_URL_KEY, u); } catch (_e) {}
+      compilerServerModalEl.classList.add('hidden');
+      showToast(u ? 'Servidor compilador propio guardado' : 'Usando compilador predeterminado');
+    });
+    document.getElementById('btnClearCompilerUrl').addEventListener('click', () => {
+      customCompilerUrlInput.value = '';
+      try { localStorage.removeItem(CUSTOM_COMPILER_URL_KEY); } catch (_e) {}
+      compilerServerModalEl.classList.add('hidden');
+      showToast('Compilador predeterminado restaurado');
+    });
+    document.getElementById('btnCopyHfDockerfile').addEventListener('click', async () => {
+      const df = 'FROM ghcr.io/ytotech/latex-on-http:latest\nENV PORT=7860\nEXPOSE 7860\n';
+      try { await navigator.clipboard.writeText(df); showToast('Dockerfile copiado'); } catch (_e) { showToast('Copia las 3 líneas del cuadro'); }
+    });
+
     window.addEventListener('load', () => {
       if (typeof lucide !== 'undefined') lucide.createIcons();
-      refreshAiBadge(); initColumnResizers(); if (getGasConfig().url) btnSaveToGasDrive.classList.remove('hidden');
+      refreshAiBadge(); initColumnResizers();
+      try { const savedPx = parseFloat(localStorage.getItem(CODE_FONT_PX_KEY) || '11.5'); applyCodeFontPx(savedPx || 11.5); } catch (_e) { applyCodeFontPx(11.5); }
+      document.getElementById('btnFontDec')?.addEventListener('click', (e) => { e.stopPropagation(); applyCodeFontPx(currentCodeFontPx - 0.5); });
+      document.getElementById('btnFontInc')?.addEventListener('click', (e) => { e.stopPropagation(); applyCodeFontPx(currentCodeFontPx + 0.5); }); if (getGasConfig().url) btnSaveToGasDrive.classList.remove('hidden');
       if (window.innerWidth < 768) colState.sidebar = false;
       syncColumnsLayout();
       let saved = ''; try { saved = localStorage.getItem(STORAGE_KEY) || ''; } catch (_e) {}
