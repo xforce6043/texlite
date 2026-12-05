@@ -18,11 +18,12 @@
       --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
       --font-latex: 'STIX Two Text', 'Latin Modern Roman', 'Computer Modern', Georgia, serif;
-      --code-font-size: 11.5px;
-      --code-line-height: 17px;
+      --code-font-size: 10.5px;
+      --code-line-height: 16px;
     }
 
     * { box-sizing: border-box; }
+    html { font-size: 14px; }
     html, body {
       height: 100%;
       margin: 0;
@@ -321,7 +322,7 @@
         <span class="inline-flex items-center gap-2"><i data-lucide="type" class="w-3.5 h-3.5 text-zinc-400"></i> Tamaño código</span>
         <div class="inline-flex items-center gap-1 bg-zinc-900 border border-zinc-700/80 rounded-lg px-1 py-0.5">
           <button id="btnFontDec" type="button" class="px-1.5 text-zinc-300 hover:text-white font-bold cursor-pointer" title="Reducir tamaño">−</button>
-          <span id="codeFontSizeLabel" class="text-[11px] font-mono text-zinc-100 w-9 text-center">11.5px</span>
+          <span id="codeFontSizeLabel" class="text-[11px] font-mono text-zinc-100 w-9 text-center">10.5px</span>
           <button id="btnFontInc" type="button" class="px-1.5 text-zinc-300 hover:text-white font-bold cursor-pointer" title="Aumentar tamaño">+</button>
         </div>
       </div>
@@ -2241,14 +2242,14 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
       } catch (_e) { return ''; }
     }
 
-    const CODE_FONT_PX_KEY = 'texlite_code_font_px_v2';
-    let currentCodeFontPx = 11.5;
+    const CODE_FONT_PX_KEY = 'texlite_code_font_px_v3';
+    let currentCodeFontPx = 10.5;
 
     function getEditorLineHeight() {
       return Math.max(14, Math.round(currentCodeFontPx * 1.52));
     }
     function applyCodeFontPx(px) {
-      currentCodeFontPx = Math.max(9, Math.min(18, Math.round((Number(px) || 11.5) * 2) / 2));
+      currentCodeFontPx = Math.max(8, Math.min(18, Math.round((Number(px) || 10.5) * 2) / 2));
       const lh = getEditorLineHeight();
       document.documentElement.style.setProperty('--code-font-size', `${currentCodeFontPx}px`);
       document.documentElement.style.setProperty('--code-line-height', `${lh}px`);
@@ -3831,7 +3832,7 @@ function doPost(e) {
     window.addEventListener('load', () => {
       if (typeof lucide !== 'undefined') lucide.createIcons();
       refreshAiBadge(); initColumnResizers();
-      try { const savedPx = parseFloat(localStorage.getItem(CODE_FONT_PX_KEY) || '11.5'); applyCodeFontPx(savedPx || 11.5); } catch (_e) { applyCodeFontPx(11.5); }
+      try { const savedPx = parseFloat(localStorage.getItem(CODE_FONT_PX_KEY) || '10.5'); applyCodeFontPx(savedPx || 10.5); } catch (_e) { applyCodeFontPx(10.5); }
       document.getElementById('btnFontDec')?.addEventListener('click', (e) => { e.stopPropagation(); applyCodeFontPx(currentCodeFontPx - 0.5); });
       document.getElementById('btnFontInc')?.addEventListener('click', (e) => { e.stopPropagation(); applyCodeFontPx(currentCodeFontPx + 0.5); }); if (getGasConfig().url) btnSaveToGasDrive.classList.remove('hidden');
       if (window.innerWidth < 768) colState.sidebar = false;
