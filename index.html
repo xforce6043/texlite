@@ -313,7 +313,7 @@
         <i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400"></i> Google Drive (Apps Script)
       </button>
       <button id="btnMenuCompilerServer" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-zinc-800 transition cursor-pointer">
-        <i data-lucide="server" class="w-3.5 h-3.5 text-emerald-400"></i> Servidor compilador (HF)
+        <i data-lucide="server" class="w-3.5 h-3.5 text-emerald-400"></i> Servidor compilador
       </button>
       <button id="btnTheme" type="button" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-zinc-800 transition cursor-pointer">
         <i data-lucide="sun" class="w-3.5 h-3.5 text-zinc-400"></i> Cambiar tema del editor
@@ -729,38 +729,38 @@
     </div>
   </div>
 
-  <!-- Modal: Custom Compiler Server (Hugging Face Spaces / Local Docker) -->
+  <!-- Modal: Compiler Engine Selector (Remembered Across Sessions) -->
   <div id="compilerServerModal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-    <div class="bg-[#18181b] border border-zinc-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl text-zinc-200 select-text">
+    <div class="bg-[#18181b] border border-zinc-700 rounded-2xl max-w-md w-full p-5 shadow-2xl text-zinc-200 select-text">
       <div class="flex items-center justify-between mb-3">
         <h2 class="text-base font-semibold text-white flex items-center gap-2">
           <i data-lucide="server" class="w-4 h-4 text-emerald-400"></i>
-          Servidor compilador propio (Hugging Face gratis)
+          Motor compilador LaTeX
         </h2>
         <button id="btnCloseCompilerModal" type="button" class="p-1 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white cursor-pointer">✕</button>
       </div>
       <div class="space-y-3 text-xs leading-relaxed text-zinc-300">
-        <p>Conecta tu propio Space gratuito de <a href="https://huggingface.co/new-space" target="_blank" rel="noopener" class="text-emerald-300 underline">Hugging Face Spaces (Docker)</a> para compilar guías largas con todos tus logos en <strong>2–4 segundos</strong> sin descargar 490 MB al navegador.</p>
         <div>
-          <label for="customCompilerUrlInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">URL de tu Space (ej. https://tu-usuario-texlite-pdf.hf.space)</label>
-          <input id="customCompilerUrlInput" type="url" placeholder="https://tu-usuario-texlite-pdf.hf.space" class="w-full bg-zinc-950 text-zinc-100 rounded-xl px-3 py-2 border border-zinc-700 focus:outline-none focus:border-emerald-500 font-mono text-xs">
-          <p class="text-[10px] text-zinc-500 mt-1">Si lo dejas vacío, TeXLite usa el servidor automático por defecto.</p>
+          <label for="compilerModeSelect" class="block text-[11px] font-semibold text-zinc-400 mb-1">¿Qué compilador usar? (se recuerda en futuras sesiones)</label>
+          <select id="compilerModeSelect" class="w-full bg-zinc-950 text-zinc-100 rounded-xl px-3 py-2 border border-zinc-700 focus:outline-none focus:border-emerald-500 text-xs cursor-pointer">
+            <option value="custom">Servidor propio (Render / Docker — rápido, con logos)</option>
+            <option value="ytotech">TeX Live online público (latex.ytotech.com)</option>
+            <option value="texlivenet">TeXLive.net (guías largas, sin logos PNG)</option>
+            <option value="busytex">BusyTeX local en navegador (WASM · descarga ~490 MB)</option>
+          </select>
         </div>
-        <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1.5 text-[11px]">
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-emerald-300">Dockerfile para pegar en Hugging Face:</span>
-            <button id="btnCopyHfDockerfile" type="button" class="px-2 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[10px] cursor-pointer">Copiar Dockerfile</button>
-          </div>
-          <pre class="text-[10.5px] font-mono text-zinc-300 overflow-x-auto leading-relaxed">FROM ghcr.io/ytotech/latex-on-http:latest
-ENV PORT=7860
-EXPOSE 7860</pre>
+        <div id="customCompilerUrlGroup">
+          <label for="customCompilerUrlInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">URL de tu servidor compilador</label>
+          <input id="customCompilerUrlInput" type="url" placeholder="https://texlite-server.onrender.com" class="w-full bg-zinc-950 text-zinc-100 rounded-xl px-3 py-2 border border-zinc-700 focus:outline-none focus:border-emerald-500 font-mono text-xs">
+          <p class="text-[10px] text-zinc-500 mt-1">Se guarda en tu navegador y se usa automáticamente cada vez que entres.</p>
         </div>
+        <p id="compilerModeNote" class="text-[11px] text-zinc-400 bg-zinc-950 border border-zinc-800 rounded-xl p-2.5"></p>
       </div>
       <div class="mt-4 flex items-center justify-between">
-        <button id="btnClearCompilerUrl" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-rose-300 text-xs cursor-pointer">Usar predeterminado</button>
+        <button id="btnClearCompilerUrl" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs cursor-pointer">Restablecer</button>
         <div class="flex gap-2">
           <button id="btnCancelCompilerModal" type="button" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs cursor-pointer">Cancelar</button>
-          <button id="btnSaveCompilerUrl" type="button" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">Guardar</button>
+          <button id="btnSaveCompilerUrl" type="button" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">Guardar y compilar</button>
         </div>
       </div>
     </div>
@@ -2229,6 +2229,15 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
     // 5B. BUSYTEX WASM ENGINE (TeX Live 2026 IN-BROWSER, UNLIMITED ON GITHUB PAGES)
     // =========================================================================
     const CUSTOM_COMPILER_URL_KEY = 'texlite_custom_compiler_url_v1';
+    const COMPILER_MODE_KEY = 'texlite_compiler_mode_v1';
+
+    function getCompilerMode() {
+      try {
+        const saved = (localStorage.getItem(COMPILER_MODE_KEY) || '').trim();
+        if (['custom', 'ytotech', 'texlivenet', 'busytex'].includes(saved)) return saved;
+        return getCustomCompilerEndpoint() ? 'custom' : 'ytotech';
+      } catch (_e) { return 'ytotech'; }
+    }
     let busyTexRunner = null;
     let busyTexPdfLatex = null;
     let busyTexInitPromise = null;
@@ -2416,21 +2425,48 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
 
       btn.disabled = true; setCompileProgress(12, 'Compilando', 82);
 
+      const mode = getCompilerMode();
       const customEndpoint = getCustomCompilerEndpoint();
-      const targetEndpoint = customEndpoint || 'https://latex.ytotech.com/builds/sync';
 
-      // Prefer unlimited in-browser BusyTeX WASM when deployed on GitHub Pages and no custom Hugging Face server is set
-      if (!customEndpoint && await checkBusyTexHostedAssets()) {
-        try {
-          await compileWithBusyTexWasm(fullSource);
-          btn.disabled = false;
-          lbl.textContent = currentRealPdfBytes ? 'Compilado' : 'Compilar';
-          return;
-        } catch (wasmErr) {
-          console.warn('BusyTeX WASM fallback to cloud:', wasmErr);
-          showToast('BusyTeX no disponible, usando servidor online...');
+      if (mode === 'texlivenet') {
+        finishCompileProgress(true);
+        btn.disabled = false;
+        lbl.textContent = 'Compilar';
+        compileWithTeXLiveNetFallback();
+        return;
+      }
+
+      if (mode === 'busytex') {
+        if (await checkBusyTexHostedAssets()) {
+          try {
+            await compileWithBusyTexWasm(fullSource);
+            btn.disabled = false;
+            lbl.textContent = currentRealPdfBytes ? 'Compilado' : 'Compilar';
+            return;
+          } catch (wasmErr) {
+            console.warn('BusyTeX WASM error:', wasmErr);
+            finishCompileProgress(false);
+            showToast('BusyTeX falló; cambia de motor en Servidor compilador');
+            btn.disabled = false;
+            lbl.textContent = 'Compilar';
+            return;
+          }
+        } else {
+          finishCompileProgress(false);
+          showToast('BusyTeX solo está disponible en GitHub Pages; usando TeX Live online');
         }
       }
+
+      if (mode === 'custom' && !customEndpoint) {
+        finishCompileProgress(false);
+        btn.disabled = false;
+        lbl.textContent = 'Compilar';
+        document.getElementById('btnMenuCompilerServer').click();
+        showToast('Ingresa la URL de tu servidor (ej. Render) y pulsa Guardar');
+        return;
+      }
+
+      const targetEndpoint = (mode === 'custom' && customEndpoint) ? customEndpoint : 'https://latex.ytotech.com/builds/sync';
       const resources = [{ main: true, content: fullSource }];
       // Send only images referenced in the .tex file to keep payload fast and small on large guides
       Object.keys(imageAssets).forEach(fname => {
@@ -2529,7 +2565,7 @@ Escribe aquí tu documento en \\textbf{LaTeX}.
         setRightTab('realpdf');
         await renderRealPdfBytesWithPdfJs(currentRealPdfBytes);
         finishCompileProgress(true);
-        saveStatusEl.textContent = customEndpoint ? 'Compilado (Servidor propio)' : (retriedWithoutImages ? 'Compilado (sin logos por tamaño)' : 'Compilado (TeX Live)');
+        saveStatusEl.textContent = (mode === 'custom' && customEndpoint) ? 'Compilado (Servidor propio)' : (retriedWithoutImages ? 'Compilado (sin logos por tamaño)' : 'Compilado (TeX Live)');
       } catch (err) {
         const localIssues = lintLatexSource(fullSource);
         const isTimeout = err && err.name === 'AbortError';
@@ -3804,29 +3840,51 @@ function doPost(e) {
 
     // Custom Compiler Server Modal (Hugging Face Spaces / Local Docker)
     const compilerServerModalEl = document.getElementById('compilerServerModal');
+    const compilerModeSelect = document.getElementById('compilerModeSelect');
+    const customCompilerUrlGroup = document.getElementById('customCompilerUrlGroup');
     const customCompilerUrlInput = document.getElementById('customCompilerUrlInput');
+    const compilerModeNote = document.getElementById('compilerModeNote');
+    const COMPILER_NOTES = {
+      custom: 'Recomendado: compila en tu servidor propio (ej. Render) en pocos segundos, con todos tus logos PNG y sin bajar 490 MB.',
+      ytotech: 'Usa el servidor público gratuito latex.ytotech.com (soporta logos PNG, pero puede cortar en guías muy largas).',
+      texlivenet: 'Usa TeXLive.net (soporta guías de +2.000 líneas, pero no admite imágenes PNG).',
+      busytex: 'Descarga TeX Live 2026 (~490 MB) a tu navegador para compilar sin servidor externo.'
+    };
+    function syncCompilerModalUI() {
+      const m = compilerModeSelect.value;
+      customCompilerUrlGroup.classList.toggle('hidden', m !== 'custom');
+      compilerModeNote.textContent = COMPILER_NOTES[m] || '';
+    }
+    compilerModeSelect.addEventListener('change', syncCompilerModalUI);
+
     document.getElementById('btnMenuCompilerServer').addEventListener('click', () => {
       closeAllPopovers();
+      compilerModeSelect.value = getCompilerMode();
       try { customCompilerUrlInput.value = localStorage.getItem(CUSTOM_COMPILER_URL_KEY) || ''; } catch (_e) { customCompilerUrlInput.value = ''; }
+      syncCompilerModalUI();
       compilerServerModalEl.classList.remove('hidden');
     });
     document.getElementById('btnCloseCompilerModal').addEventListener('click', () => compilerServerModalEl.classList.add('hidden'));
     document.getElementById('btnCancelCompilerModal').addEventListener('click', () => compilerServerModalEl.classList.add('hidden'));
     document.getElementById('btnSaveCompilerUrl').addEventListener('click', () => {
+      const m = compilerModeSelect.value;
       const u = customCompilerUrlInput.value.trim().replace(/\/+$/, '');
-      try { localStorage.setItem(CUSTOM_COMPILER_URL_KEY, u); } catch (_e) {}
+      if (m === 'custom' && !u) { showToast('Escribe la URL de tu servidor (ej. https://texlite-server.onrender.com)'); return; }
+      try {
+        localStorage.setItem(COMPILER_MODE_KEY, m);
+        if (u) localStorage.setItem(CUSTOM_COMPILER_URL_KEY, u);
+      } catch (_e) {}
       compilerServerModalEl.classList.add('hidden');
-      showToast(u ? 'Servidor compilador propio guardado' : 'Usando compilador predeterminado');
+      showToast('Motor compilador guardado');
+      compileRealTeXLivePdf();
     });
     document.getElementById('btnClearCompilerUrl').addEventListener('click', () => {
       customCompilerUrlInput.value = '';
-      try { localStorage.removeItem(CUSTOM_COMPILER_URL_KEY); } catch (_e) {}
+      compilerModeSelect.value = 'ytotech';
+      try { localStorage.removeItem(CUSTOM_COMPILER_URL_KEY); localStorage.setItem(COMPILER_MODE_KEY, 'ytotech'); } catch (_e) {}
+      syncCompilerModalUI();
       compilerServerModalEl.classList.add('hidden');
-      showToast('Compilador predeterminado restaurado');
-    });
-    document.getElementById('btnCopyHfDockerfile').addEventListener('click', async () => {
-      const df = 'FROM ghcr.io/ytotech/latex-on-http:latest\nENV PORT=7860\nEXPOSE 7860\n';
-      try { await navigator.clipboard.writeText(df); showToast('Dockerfile copiado'); } catch (_e) { showToast('Copia las 3 líneas del cuadro'); }
+      showToast('Compilador restablecido a TeX Live online');
     });
 
     window.addEventListener('load', () => {
